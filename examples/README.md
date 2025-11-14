@@ -107,6 +107,33 @@ Rscript examples/example_comparison.R
 - True model files: `simulations/*_trueModel.csv`
 - Fitted model directories: `results/*_K*_*/`
 
+### 4. example_synthetic_with_DML.R
+**Model Evaluation with True DML**
+
+Demonstrates:
+- Generate synthetic data with controlled DML injection
+- Fit MAGIC mixture model
+- Test for differential methylation
+- Visualize methylation distributions by component
+- Create ROC curves comparing methods
+- Validate Type I error control with QQ plots
+
+**Usage:**
+```bash
+Rscript examples/example_synthetic_with_DML.R
+```
+
+**Outputs:**
+- Synthetic BSseq data with ground truth DML labels
+- MAGIC differential methylation results
+- Methylation distribution plots by mixture component
+- ROC curves (MAGIC vs baseline methods)
+- QQ plot for null simulation validation
+- Performance metrics (sensitivity, precision, F1)
+
+This example is perfect for:
+- Benchmarking MAGIC performance
+
 ## Data Requirements
 
 ### Creating Synthetic Data
@@ -164,6 +191,89 @@ component,alpha,beta,pi
 2,5.000,8.000,0.400
 3,15.000,2.000,0.300
 ```
+### Alternative: Creating Synthetic Data with true DML
+
+You can also generate synthetic test data with true DMLs
+
+Basic Command:
+```bash
+Rscript scripts/synthetic_bb_generator_with_DML.r [OPTIONS]
+```
+
+Example Commands:
+
+```bash
+# Generate data with 100K CpGs, 5 samples per group, 10% DML, 20x coverage, effect size 0.2
+Rscript scripts/synthetic_bb_generator_with_DML.r \
+  -K 3 \
+  -n 100000 \
+  -s 10 \
+  --dml_fraction 0.1 \
+  --effect_size 0.2 \
+  -c 20 \
+  -f FALSE \
+  -o synthetic_data/synthetic_bb_dml_100k_s10_d01_cov20.qs
+
+# This creates:
+# - synthetic_data/synthetic_bb_dml_100k_s10_d01_cov20.qs (BSseq object)
+# - synthetic_data/synthetic_bb_dml_100k_s10_d01_cov20_trueModel.csv (true parameters)
+# - synthetic_data/synthetic_bb_dml_100k_s10_d01_cov20_truth_DML.csv (true DMLs)
+
+```
+
+```bash
+# Null simulation with no DML (Type I error evaluation)
+Rscript scripts/synthetic_bb_generator_with_DML.r \
+  -K 3 \
+  -n 100000 \
+  -s 20 \
+  --dml_fraction 0 \
+  --effect_size 0 \
+  -c 20 \
+  -f FALSE \
+  -o synthetic_data/null_simulation.qs
+```
+
+```bash
+# Custom mixture proportions
+Rscript scripts/synthetic_bb_generator_with_DML.r \
+  -K 3 \
+  -n 100000 \
+  -s 10 \
+  --dml_fraction 0.1 \
+  --effect_size 0.1 \
+  --mixing_props "0.2,0.5,0.3" \
+  -c 20 \
+  -f FALSE \
+  -o synthetic_data/custom_mixture.qs
+```
+
+The generator supports:
+- directly generating case–control methylation data
+- flexibly specifying effect sizes and the proportion of DML sites
+- adjusting the mixture component weights
+
+### BSseq Format
+Same as above.
+### True Model Format (for comparisons)
+Same as above.
+
+### Ground Truth DML Table (`_truth_DML.csv`)
+Example: `synthetic_bb_dml_100k_s10_d01_cov20_truth_DML.csv`
+
+CSV file containing ground truth information for all injected DML sites:
+
+- `CpG_ID`: Row index of the CpG site in the BSseq object
+- `chr`: Chromosome name 
+- `pos`: Genomic position 
+- `Effect`: Injected effect size 
+- `Direction`: Direction of methylation change (increase/decrease) 
+- `mean_meth_control`: Mean methylation level in Control group 
+- `mean_meth_treatment`: Mean methylation level in Treatment group 
+- `min_cov_control`: Minimum coverage across Control samples 
+- `min_cov_treatment`: Minimum coverage across Treatment samples 
+- `delta`: Observed methylation difference (|treatment - control|) 
+
 
 ## Running Examples
 
@@ -236,6 +346,22 @@ parameter_recovery.png     # Custom plots
 convergence_stability.png
 publication_figure.png     # High-res for papers
 publication_figure.pdf     # Vector format
+```
+
+### From example_synthetic_with_DML.R
+
+Creates:
+```
+synthetic_example/
+├── synthetic_bb_100k_s10_d01_cov10.qs              # synthetic data with true DMLs
+├── synthetic_bb_100k_s10_d01_cov10_truth_DML.csv   # true DMLs
+├── synthetic_bb_100k_s10_d01_cov10_trueModel.csv   # model parameters
+├── magic_results/
+│   └── magic_results.csv
+├── methylation_histogram_by_component.png          # visualization of methylation levels
+├── roc_curve_comparison.png
+├── null_simulation.qs                              # synthetic data with no DMLs
+└── qq_plot_null_simulation.png                     # evaluation of false positive control
 ```
 
 ## Customization
